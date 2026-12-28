@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Quản trị — chanmii.sg</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232F2A3A'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand"><span class="logo">🐻</span><b>chanmii.sg</b><span class="tag">Quản trị</span></div>
+      <div class="top-actions">
+        <a href="./" target="_blank" rel="noopener" class="ghost">Xem cửa hàng ↗</a>
+        <button id="logoutBtn" class="ghost" hidden>Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Login -->
+  <section id="loginView" class="wrap narrow" hidden>
+    <div class="panel">
+      <h1>Đăng nhập trang quản trị</h1>
+      <p class="muted">Sản phẩm được lưu trong kho GitHub của cửa hàng. Dùng một <b>GitHub token</b> chỉ có quyền ghi vào kho này để đăng nhập.</p>
+      <form id="loginForm">
+        <label>GitHub token
+          <input id="tokenInput" type="password" autocomplete="off" required placeholder="github_pat_…" />
+        </label>
+        <label>Kho (owner/tên)
+          <input id="repoInput" required />
+        </label>
+        <label class="check"><input type="checkbox" id="rememberInput" /> Ghi nhớ trên máy này</label>
+        <button class="btn" type="submit">Đăng nhập</button>
+        <p id="loginErr" class="err" hidden></p>
+      </form>
+      <details class="help">
+        <summary>Cách tạo token (làm 1 lần)</summary>
+        <ol>
+          <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token mới</a>.</li>
+          <li><b>Repository access</b>: chọn <i>Only select repositories</i> → kho <span class="repoName"></span>.</li>
+          <li><b>Permissions → Repository → Contents</b>: chọn <i>Read and write</i>.</li>
+          <li>Bấm <i>Generate token</i>, sao chép và dán vào ô trên.</li>
+        </ol>
+        <p class="muted">Không chia sẻ token cho ai. Nếu lộ token, vào GitHub xoá token đó và tạo cái mới.</p>
+      </details>
+      <p class="muted small">Chỉ muốn xem thử? <a href="?demo=1">Mở chế độ xem thử</a> (không lưu được).</p>
+    </div>
+  </section>
+
+  <!-- Main -->
+  <section id="mainView" class="wrap" hidden>
+    <div id="demoBanner" class="notice" hidden>Đang ở <b>chế độ xem thử</b> — thay đổi sẽ không được lưu lên cửa hàng. <a href="admin.html">Đăng nhập</a></div>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Tìm theo tên hoặc mã…" />
+      <select id="fGender"><option value="">Tất cả</option><option value="boy">Bé trai</option><option value="girl">Bé gái</option></select>
+      <select id="fStatus">
+        <option value="">Mọi trạng thái</option>
+        <option value="in">Còn hàng</option>
+        <option value="low">Sắp hết</option>
+        <option value="out">Hết hàng</option>
+        <option value="hidden">Đang ẩn</option>
+      </select>
+      <span class="grow"></span>
+      <button id="addBtn" class="btn-outline">+ Thêm sản phẩm</button>
+      <button id="reloadBtn" class="ghost" title="Tải lại dữ liệu từ GitHub">↻ Tải lại</button>
+      <button id="saveBtn" class="btn" disabled>Lưu thay đổi</button>
+    </div>
+    <div class="table-wrap">
+      <table class="ptable">
+        <thead><tr>
+          <th></th><th>Sản phẩm</th><th>Giá (₫)</th><th>Tồn kho theo size</th><th>Trạng thái</th><th>Nhãn</th><th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="emptyRows" class="muted center" hidden>Không có sản phẩm nào khớp bộ lọc.</p>
+  </section>
+
+  <!-- Edit dialog -->
+  <dialog id="editDlg">
+    <form id="editForm" method="dialog">
+      <div class="dlg-head"><h2 id="editTitle">Sửa sản phẩm</h2><button type="button" class="x" data-cancel aria-label="Đóng">×</button></div>
+      <div class="dlg-body">
+        <div class="grid2">
+          <label>Mã sản phẩm<input name="id" required pattern="[A-Za-z0-9_-]+" /></label>
+          <label>Danh mục<select name="gender"><option value="boy">Bé trai</option><option value="girl">Bé gái</option></select></label>
+        </div>
+        <label>Tên sản phẩm<input name="name" required /></label>
+        <div class="grid2">
+          <label>Giá (₫)<input name="price" type="number" min="0" step="1000" required /></label>
+          <div class="flags">
+            <label class="check"><input type="checkbox" name="isNew" /> Nhãn "Mới"</label>
+            <label class="check"><input type="checkbox" name="best" /> Bán chạy</label>
+            <label class="check"><input type="checkbox" name="hidden" /> Ẩn khỏi cửa hàng</label>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>Size &amp; tồn kho</legend>
+          <div id="sizeRows" class="size-rows"></div>
+          <div class="row-actions">
+            <select id="addSizeSel"></select>
+            <button type="button" id="addSizeBtn" class="btn-outline sm">+ Thêm size</button>
+            <span class="grow"></span>
+            <button type="button" id="soldOutBtn" class="ghost sm">Đặt hết hàng</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Ảnh sản phẩm</legend>
+          <div id="imgList" class="img-list"></div>
+          <label class="upload btn-outline sm">＋ Tải ảnh lên<input id="imgFile" type="file" accept="image/*" multiple hidden /></label>
+          <p class="muted small">Ảnh được thu nhỏ còn tối đa 1200px rồi lưu vào kho. Ảnh đầu tiên là ảnh đại diện. Chưa có ảnh thì cửa hàng hiển thị ảnh minh hoạ bên dưới.</p>
+          <details>
+            <summary class="small">Ảnh minh hoạ (khi chưa có ảnh)</summary>
+            <div class="grid3">
+              <label>Kiểu<select name="type">
+                <option value="tee">Áo thun</option><option value="polo">Áo polo</option><option value="shirt">Áo sơ mi</option>
+                <option value="jacket">Áo khoác</option><option value="dress">Đầm/váy</option><option value="pants">Quần dài</option>
+                <option value="shorts">Quần short</option><option value="overall">Quần yếm</option><option value="set">Set đồ</option>
+              </select></label>
+              <label>Màu chính<input name="color0" type="color" /></label>
+              <label>Màu nền<input name="color1" type="color" /></label>
+            </div>
+            <label>Hoạ tiết<select name="style">
+              <option value="">Trơn</option><option value="stripe">Sọc</option><option value="dot">Chấm bi</option>
+              <option value="gingham">Caro nhỏ</option><option value="argyle">Caro quả trám</option><option value="floral">Hoa nhí</option>
+            </select></label>
+          </details>
+        </fieldset>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" id="deleteBtn" class="danger">Xoá sản phẩm</button>
+        <span class="grow"></span>
+        <button type="button" class="ghost" data-cancel>Huỷ</button>
+        <button type="submit" class="btn">Xong</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

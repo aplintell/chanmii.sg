@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   "use strict";
 
   /* ================= Config ================= */
@@ -12,7 +12,14 @@
     whatsapp: ""
   };
 
-  const PRODUCTS = window.PRODUCTS || [];
+  // Catalogue is edited from admin.html and stored in data/products.json
+  let DATA = { products: [], sizeChart: [] };
+  try {
+    const res = await fetch("data/products.json", { cache: "no-cache" });
+    if (res.ok) DATA = await res.json();
+  } catch (e) { console.error("Could not load products", e); }
+  const PRODUCTS = (DATA.products || []).filter(p => !p.hidden);
+  window.SIZE_CHART = DATA.sizeChart || [];
   const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
   const $ = (s, el = document) => el.querySelector(s);
   const app = $("#app");
