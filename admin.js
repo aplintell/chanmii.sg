@@ -20,8 +20,8 @@
   /* ============ State ============ */
   const S = {
     demo: params.has("demo"),
-    token: sessionStorage.getItem("chanmii_admin_token") || localStorage.getItem("chanmii_admin_token") || "",
-    repo: localStorage.getItem("chanmii_admin_repo") || DEFAULT_REPO,
+    token: "",
+    repo: DEFAULT_REPO,
     data: null,          // { products, sizeChart }
     sha: null,           // sha of data/products.json we loaded
     original: "",        // JSON at load time (to detect unsaved changes)
@@ -141,7 +141,7 @@
       render();
       toast("Đã lưu ✓ Cửa hàng sẽ cập nhật sau khoảng 1–2 phút.", false, 4500);
     } catch (e) {
-      toast(e.status === 401 || e.status === 403 ? "Token không có quyền ghi. Hãy đăng nhập lại." : "Lưu thất bại: " + e.message, true, 5000);
+      toast(e.status === 401 || e.status === 403 ? "Link quản trị không còn quyền ghi (token hết hạn hoặc bị xoá). Hãy tạo link mới." : "Lưu thất bại: " + e.message, true, 5000);
     } finally {
       btn.textContent = "Lưu thay đổi"; updateDirty();
     }
@@ -358,15 +358,30 @@
     dlg.close(); render(); toast("Đã xoá — nhớ bấm “Lưu thay đổi”");
   });
 
-  /* ============ Login ============ */
+  /* ============ Secret link ============ */
+  // The admin link carries the token after "#": admin.html#k=<token>
+  // Browsers never send the "#..." part to any server, and nothing is stored on this device.
+  const hashParams = () => new URLSearchParams(location.hash.slice(1));
+  const secretLink = (token, repo) => {
+    const h = new URLSearchParams({ k: token }); if (repo !== DEFAULT_REPO) h.set("r", repo);
+    return `${location.origin}${location.pathname}#${h}`;
+  };
+  async function checkAccess() {
+    const repo = await gh("");
+    if (!repo.permissions?.push) { const e = new Error("Token này không có quyền ghi vào kho " + S.repo); e.status = 403; throw e; }
+    await getFile(DATA_PATH);
+  }
+  const accessError = err => err.status === 401 ? "Token không đúng, đã hết hạn hoặc đã bị xoá." :
+    err.status === 404 ? "Không tìm thấy kho hoặc token không được cấp quyền vào kho này." : err.message;
+
   function showLogin(msg) {
-    $("#loginView").hidden = false; $("#mainView").hidden = true; $("#logoutBtn").hidden = true;
+    $("#loginView").hidden = false; $("#mainView").hidden = true; $("#linkResult").hidden = true; $("#loginForm").hidden = false;
     $("#repoInput").value = S.repo; $$(".repoName").forEach(el => (el.textContent = S.repo));
     const err = $("#loginErr"); err.hidden = !msg; err.textContent = msg || "";
   }
   async function showMain() {
     $("#loginView").hidden = true; $("#mainView").hidden = false;
-    $("#logoutBtn").hidden = S.demo; $("#demoBanner").hidden = !S.demo;
+    $("#demoBanner").hidden = !S.demo;
     $("#rows").innerHTML = `<tr><td colspan="7" class="muted center" style="padding:30px">Đang tải sản phẩm…</td></tr>`;
     await loadData();
   }
@@ -375,29 +390,32 @@
     const btn = $("#loginForm .btn"); btn.disabled = true; btn.textContent = "Đang kiểm tra…";
     S.token = $("#tokenInput").value.trim(); S.repo = $("#repoInput").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, "");
     try {
-      const repo = await gh("");
-      if (!repo.permissions?.push) throw new Error("Token này không có quyền ghi vào kho " + S.repo);
-      await getFile(DATA_PATH);
-      (($("#rememberInput").checked) ? localStorage : sessionStorage).setItem("chanmii_admin_token", S.token);
-      localStorage.setItem("chanmii_admin_repo", S.repo);
+      await checkAccess();
+      const link = secretLink(S.token, S.repo);
       $("#tokenInput").value = "";
-      await showMain();
+      $("#loginForm").hidden = true; $("#linkResult").hidden = false;
+      $("#secretLink").value = link; $("#openLink").href = link;
     } catch (err) {
-      S.token = "";
-      showLogin(err.status === 401 ? "Token không đúng hoặc đã hết hạn." : err.status === 404 ? "Không tìm thấy kho hoặc token không được cấp quyền vào kho này." : err.message);
-    } finally { btn.disabled = false; btn.textContent = "Đăng nhập"; }
+      S.token = ""; showLogin(accessError(err));
+    } finally { btn.disabled = false; btn.textContent = "Tạo link bí mật"; }
   });
-  $("#logoutBtn").addEventListener("click", () => {
-    if (isDirty() && !confirm("Có thay đổi chưa lưu. Vẫn đăng xuất?")) return;
-    sessionStorage.removeItem("chanmii_admin_token"); localStorage.removeItem("chanmii_admin_token");
-    S.token = ""; S.data = null; showLogin();
+  $("#copyLink").addEventListener("click", async () => {
+    const v = $("#secretLink").value;
+    try { await navigator.clipboard.writeText(v); } catch { $("#secretLink").select(); document.execCommand("copy"); }
+    toast("Đã sao chép link — hãy lưu vào chỗ an toàn");
   });
+  // Opening the link from the result box: load in place (same page, new hash)
+  $("#openLink").addEventListener("click", e => { e.preventDefault(); location.hash = new URL($("#openLink").href).hash; location.reload(); });
 
   /* ============ Start ============ */
+  // Tokens saved by the old login screen are no longer used
+  sessionStorage.removeItem("chanmii_admin_token"); localStorage.removeItem("chanmii_admin_token");
   (async () => {
     if (S.demo) return showMain().catch(e => toast("Không tải được dữ liệu: " + e.message, true));
-    if (!S.token) return showLogin();
-    try { await showMain(); }
-    catch (e) { showLogin(e.status === 401 ? "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại." : "Không tải được dữ liệu: " + e.message); }
+    const hp = hashParams();
+    if (!hp.get("k")) return showLogin();
+    S.token = hp.get("k"); S.repo = hp.get("r") || DEFAULT_REPO;
+    try { await checkAccess(); await showMain(); }
+    catch (e) { S.token = ""; showLogin("Link quản trị không dùng được: " + accessError(e) + " Hãy tạo link mới bên dưới."); }
   })();
 })();

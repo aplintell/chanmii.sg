@@ -39,6 +39,9 @@ form input:not([type=checkbox]):not([type=color]), form select {
 form input:focus, form select:focus { outline: none; border-color: var(--red); }
 label.check { flex-direction: row; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 6px; }
 #loginForm .btn { width: 100%; padding: 11px; margin-top: 4px; }
+.secret { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 10px; border-radius: 10px; border: 1.5px dashed var(--red); background: var(--red-soft); color: var(--ink); }
+.link-actions { display: flex; gap: 8px; margin-top: 10px; }
+.link-actions .btn { text-decoration: none; display: inline-flex; align-items: center; }
 .help { margin-top: 16px; background: var(--cream); border-radius: 12px; padding: 10px 14px; }
 .help summary { cursor: pointer; font-weight: 700; }
 .help ol { padding-left: 18px; line-height: 1.7; }

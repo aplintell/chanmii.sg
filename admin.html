@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
   <title>Quản trị — chanmii.sg</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232F2A3A'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EA%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,17 +17,17 @@
     <div class="wrap">
       <div class="brand"><span class="logo">🐻</span><b>chanmii.sg</b><span class="tag">Quản trị</span></div>
       <div class="top-actions">
-        <a href="./" target="_blank" rel="noopener" class="ghost">Xem cửa hàng ↗</a>
-        <button id="logoutBtn" class="ghost" hidden>Đăng xuất</button>
+        <a href="./" target="_blank" rel="noopener noreferrer" class="ghost">Xem cửa hàng ↗</a>
       </div>
     </div>
   </header>
 
-  <!-- Login -->
+  <!-- Secret link setup -->
   <section id="loginView" class="wrap narrow" hidden>
     <div class="panel">
-      <h1>Đăng nhập trang quản trị</h1>
-      <p class="muted">Sản phẩm được lưu trong kho GitHub của cửa hàng. Dùng một <b>GitHub token</b> chỉ có quyền ghi vào kho này để đăng nhập.</p>
+      <h1>Tạo link quản trị bí mật</h1>
+      <p class="muted">Trang quản trị không cần đăng nhập: ai có <b>link bí mật</b> là vào được. Chỉ cần làm bước này một lần, sau đó lưu link vào bookmark.</p>
+      <p id="loginErr" class="err" hidden></p>
       <form id="loginForm">
         <label>GitHub token
           <input id="tokenInput" type="password" autocomplete="off" required placeholder="github_pat_…" />
@@ -34,19 +35,26 @@
         <label>Kho (owner/tên)
           <input id="repoInput" required />
         </label>
-        <label class="check"><input type="checkbox" id="rememberInput" /> Ghi nhớ trên máy này</label>
-        <button class="btn" type="submit">Đăng nhập</button>
-        <p id="loginErr" class="err" hidden></p>
+        <button class="btn" type="submit">Tạo link bí mật</button>
       </form>
+      <div id="linkResult" hidden>
+        <p><b>✓ Đã tạo link quản trị.</b> Lưu link này vào bookmark hoặc ghi chú riêng. Ai có link này đều sửa được sản phẩm — đừng gửi cho người khác.</p>
+        <input id="secretLink" class="secret" readonly onclick="this.select()" />
+        <div class="link-actions">
+          <button type="button" id="copyLink" class="btn-outline">Sao chép link</button>
+          <a id="openLink" class="btn" href="#">Mở trang quản trị</a>
+        </div>
+      </div>
       <details class="help">
-        <summary>Cách tạo token (làm 1 lần)</summary>
+        <summary>Cách tạo GitHub token</summary>
         <ol>
-          <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token mới</a>.</li>
+          <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → Fine-grained token mới</a>.</li>
+          <li><b>Expiration</b>: chọn thời hạn (hết hạn thì tạo link mới).</li>
           <li><b>Repository access</b>: chọn <i>Only select repositories</i> → kho <span class="repoName"></span>.</li>
           <li><b>Permissions → Repository → Contents</b>: chọn <i>Read and write</i>.</li>
           <li>Bấm <i>Generate token</i>, sao chép và dán vào ô trên.</li>
         </ol>
-        <p class="muted">Không chia sẻ token cho ai. Nếu lộ token, vào GitHub xoá token đó và tạo cái mới.</p>
+        <p class="muted">Lộ link? Vào <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer">GitHub → Fine-grained tokens</a>, xoá token đó — link cũ sẽ hết tác dụng ngay. Rồi tạo token và link mới.</p>
       </details>
       <p class="muted small">Chỉ muốn xem thử? <a href="?demo=1">Mở chế độ xem thử</a> (không lưu được).</p>
     </div>
@@ -54,7 +62,7 @@
 
   <!-- Main -->
   <section id="mainView" class="wrap" hidden>
-    <div id="demoBanner" class="notice" hidden>Đang ở <b>chế độ xem thử</b> — thay đổi sẽ không được lưu lên cửa hàng. <a href="admin.html">Đăng nhập</a></div>
+    <div id="demoBanner" class="notice" hidden>Đang ở <b>chế độ xem thử</b> — thay đổi sẽ không được lưu lên cửa hàng. <a href="admin.html">Tạo link quản trị</a></div>
     <div class="stats" id="stats"></div>
     <div class="toolbar">
       <input id="search" type="search" placeholder="Tìm theo tên hoặc mã…" />
