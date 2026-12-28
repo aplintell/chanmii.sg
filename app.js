@@ -4,9 +4,9 @@
   /* ================= Config ================= */
   const SHOP = {
     name: "chanmii.sg",
-    currency: "S$",
-    shippingFee: 3.5,
-    freeShippingFrom: 60,
+    currency: "₫",
+    shippingFee: 30000,
+    freeShippingFrom: 500000,
     // Put a WhatsApp number (country code, digits only, e.g. "6591234567") to
     // send each order to WhatsApp after checkout. Leave empty to only save locally.
     whatsapp: ""
@@ -16,7 +16,7 @@
   const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
   const $ = (s, el = document) => el.querySelector(s);
   const app = $("#app");
-  const money = n => SHOP.currency + n.toFixed(2);
+  const money = n => Math.round(n).toLocaleString("vi-VN") + SHOP.currency;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const totalStock = p => Object.values(p.stock || {}).reduce((a, b) => a + b, 0);
   const isLow = p => totalStock(p) > 0 && totalStock(p) <= 3;
@@ -322,7 +322,7 @@
           <div class="field"><label for="f-phone">Số điện thoại</label><input id="f-phone" name="phone" required inputmode="tel" pattern="[0-9+ ]{8,15}" autocomplete="tel" placeholder="VD: 9123 4567"/></div>
           <div class="field"><label for="f-addr">Địa chỉ</label><textarea id="f-addr" name="address" rows="2" required autocomplete="street-address"></textarea></div>
           <div class="field"><label for="f-note">Ghi chú (không bắt buộc)</label><input id="f-note" name="note"/></div>
-          <div class="field"><label for="f-pay">Thanh toán</label><select id="f-pay" name="pay"><option>PayNow</option><option>Thanh toán khi nhận hàng</option></select></div>
+          <div class="field"><label for="f-pay">Thanh toán</label><select id="f-pay" name="pay"><option>Chuyển khoản ngân hàng</option><option>Thanh toán khi nhận hàng</option></select></div>
           <button class="btn block" type="submit">Đặt hàng · ${money(sub + ship)}</button>
         </form>
       </div>`;
