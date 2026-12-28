@@ -33,15 +33,15 @@
     const n = cart.reduce((a, i) => a + i.qty, 0);
     const el = $("#cartCount");
     el.textContent = n; el.hidden = n === 0;
-    $(".cart-btn").setAttribute("aria-label", `Cart (${n} items)`);
+    $(".cart-btn").setAttribute("aria-label", `Giỏ hàng (${n} sản phẩm)`);
   }
   function addToCart(id, size, qty = 1) {
     const p = byId[id]; const max = p.stock?.[size] || 0;
     const line = cart.find(i => i.id === id && i.size === size);
     const cur = line ? line.qty : 0;
-    if (cur + qty > max) { toast(`Only ${max} left in size ${size}`); return false; }
+    if (cur + qty > max) { toast(`Size ${size} chỉ còn ${max} sản phẩm`); return false; }
     if (line) line.qty += qty; else cart.push({ id, size, qty });
-    saveCart(); toast("Added to cart 🛍️"); return true;
+    saveCart(); toast("Đã thêm vào giỏ hàng 🛍️"); return true;
   }
 
   /* ================= Placeholder images ================= */
@@ -97,7 +97,7 @@
     const bgs = [c2, "#F3EEE8", "#EFE7DD"];
     let bg = bgs[i % bgs.length];
     if (lum(bg) < 0.5) bg = "#EFE9E2";
-    const n = p.name;
+    const n = p.style || p.name;
     const pat = pattern(n, lum(c1) > 0.6 ? "#3A4566" : "#FFFFFF");
     let body;
     if (p.type === "set") {
@@ -144,7 +144,7 @@
       <svg class="cloud" viewBox="0 0 120 70"><path d="M25 60 Q5 60 8 44 Q10 30 26 32 Q28 12 50 12 Q66 12 72 26 Q82 16 96 24 Q110 30 106 44 Q118 48 112 60 Z" fill="#5BA9E0"/></svg>
       <div class="banner-copy">
         <h2 class="banner-title">${SHOP.name}</h2>
-        <p class="banner-tag">Cute & comfy clothes<br/>for little ones</p>
+        <p class="banner-tag">Chuyên quần áo<br/>trẻ em xinh xắn</p>
       </div>
       <div class="banner-kids" aria-hidden="true">
         ${kid("#F4F4F2", "#2F3A57", "#C9A46A", `<path d="M76 112 L84 112 L88 168 L80 178 L72 168Z" fill="#2F3A57"/><path d="M60 140 h40" stroke="#B8BCC8" stroke-width="2"/><path d="M60 128 h40 M60 152 h40" stroke="#B8BCC8" stroke-width="2"/>`)}
@@ -159,13 +159,13 @@
       <article class="card">
         <a class="card-img" href="#/products/${p.id}">
           <img src="${productImage(p)}" alt="${esc(p.name)}" loading="lazy"/>
-          <span class="badges">${p.isNew ? `<span class="badge new">New</span>` : ""}${isLow(p) ? `<span class="badge low">Almost gone</span>` : ""}</span>
+          <span class="badges">${p.isNew ? `<span class="badge new">Mới</span>` : ""}${isLow(p) ? `<span class="badge low">Sắp hết</span>` : ""}</span>
         </a>
         <div class="card-body">
           <a href="#/products/${p.id}"><h3 class="card-name">${esc(p.name)}</h3></a>
           <p class="price">${money(p.price)}</p>
           <div class="size-chips">${sizes.map(s => `<span class="size-chip">${s}</span>`).join("")}</div>
-          <button class="btn-outline" data-quick="${p.id}">${sizes.length ? "Choose size" : "Sold out"}</button>
+          <button class="btn-outline" data-quick="${p.id}">${sizes.length ? "Chọn size" : "Hết hàng"}</button>
         </div>
       </article>`;
   }
@@ -179,23 +179,23 @@
       ${bannerHTML()}
       <div class="container">
         <section class="section">
-          <div class="section-head"><h2 class="section-title">Best sellers</h2><a class="see-all" href="#/${bestTab}">See all</a></div>
+          <div class="section-head"><h2 class="section-title">Bán chạy</h2><a class="see-all" href="#/${bestTab}">Xem tất cả</a></div>
           <div class="pill-tabs" role="tablist">
-            <button class="${bestTab === "boy" ? "active" : ""}" data-best="boy">Boys</button>
-            <button class="${bestTab === "girl" ? "active" : ""}" data-best="girl">Girls</button>
+            <button class="${bestTab === "boy" ? "active" : ""}" data-best="boy">Bé trai</button>
+            <button class="${bestTab === "girl" ? "active" : ""}" data-best="girl">Bé gái</button>
           </div>
           <div class="grid grid-4">${best.map(card).join("")}</div>
         </section>
         ${bannerHTML(true)}
         <section class="rail-wrap">
-          <div class="section-head"><h2 class="section-title">New arrivals</h2><a class="see-all" href="#/new">See all</a></div>
+          <div class="section-head"><h2 class="section-title">Hàng mới về</h2><a class="see-all" href="#/new">Xem tất cả</a></div>
           <div class="rail">${fresh.map(card).join("")}</div>
         </section>
       </div>`;
   }
 
   function listing(kind) {
-    const titles = { boy: ["Boys", "Shirts, sets and bottoms for little gentlemen"], girl: ["Girls", "Dresses, sets and tops for little ladies"], new: ["New arrivals", "Fresh drops this season"] };
+    const titles = { boy: ["Bé trai", "Áo, set đồ và quần cho bé trai"], girl: ["Bé gái", "Đầm, set đồ và áo cho bé gái"], new: ["Hàng mới về", "Mẫu mới nhất mùa này"] };
     const base = kind === "new" ? PRODUCTS.filter(p => p.isNew) : PRODUCTS.filter(p => p.gender === kind);
     const allSizes = [...new Set(base.flatMap(p => p.sizes))].sort((a, b) => a - b);
     const st = listing.state[kind] || (listing.state[kind] = { size: "", sort: "" });
@@ -206,11 +206,11 @@
       <div class="container">
         <div class="page-head"><h1>${titles[kind][0]}</h1><p>${titles[kind][1]}</p></div>
         <div class="filter-row">
-          <select data-filter="size" aria-label="Filter by size"><option value="">All sizes</option>${allSizes.map(s => `<option ${st.size === s ? "selected" : ""}>${s}</option>`).join("")}</select>
-          <select data-filter="sort" aria-label="Sort"><option value="">Featured</option><option value="low" ${st.sort === "low" ? "selected" : ""}>Price: low → high</option><option value="high" ${st.sort === "high" ? "selected" : ""}>Price: high → low</option></select>
-          <span style="font-size:13px;color:var(--muted)">${list.length} items</span>
+          <select data-filter="size" aria-label="Lọc theo size"><option value="">Tất cả size</option>${allSizes.map(s => `<option ${st.size === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+          <select data-filter="sort" aria-label="Sắp xếp"><option value="">Nổi bật</option><option value="low" ${st.sort === "low" ? "selected" : ""}>Giá: thấp → cao</option><option value="high" ${st.sort === "high" ? "selected" : ""}>Giá: cao → thấp</option></select>
+          <span style="font-size:13px;color:var(--muted)">${list.length} sản phẩm</span>
         </div>
-        ${list.length ? `<div class="grid grid-4">${list.map(card).join("")}</div>` : `<div class="empty"><div class="big">🧸</div>No items in this size right now.</div>`}
+        ${list.length ? `<div class="grid grid-4">${list.map(card).join("")}</div>` : `<div class="empty"><div class="big">🧸</div>Hiện chưa có sản phẩm ở size này.</div>`}
       </div>`;
     app.querySelectorAll("[data-filter]").forEach(sel => sel.addEventListener("change", e => { st[e.target.dataset.filter] = e.target.value; listing(kind); }));
   }
@@ -222,49 +222,49 @@
     const imgs = (p.images && p.images.length) ? p.images : [0, 1, 2].map(i => productImage(p, i));
     let idx = 0, size = "", qty = 1;
     const related = PRODUCTS.filter(x => x.gender === p.gender && x.id !== p.id).slice(0, 4);
-    const gName = p.gender === "boy" ? "Boys" : "Girls";
+    const gName = p.gender === "boy" ? "Bé trai" : "Bé gái";
     document.title = `${p.name} — ${SHOP.name}`;
     app.innerHTML = `
       <div class="pd">
-        <nav class="crumbs"><a href="#/">Home</a>/<a href="#/${p.gender}">${gName}</a>/<span class="cur">${esc(p.name)}</span></nav>
+        <nav class="crumbs"><a href="#/">Trang chủ</a>/<a href="#/${p.gender}">${gName}</a>/<span class="cur">${esc(p.name)}</span></nav>
         <div class="gallery" aria-label="${esc(p.name)}">
-          <img id="galImg" src="${imgs[0]}" alt="${esc(p.name)} — photo 1"/>
-          <button class="gal-btn prev" aria-label="Previous photo">‹</button>
-          <button class="gal-btn next" aria-label="Next photo">›</button>
+          <img id="galImg" src="${imgs[0]}" alt="${esc(p.name)} — ảnh 1"/>
+          <button class="gal-btn prev" aria-label="Ảnh trước">‹</button>
+          <button class="gal-btn next" aria-label="Ảnh tiếp">›</button>
           <div class="dots">${imgs.map((_, i) => `<span class="${i ? "" : "on"}"></span>`).join("")}</div>
         </div>
-        <div class="thumbs">${imgs.map((src, i) => `<button class="${i ? "" : "on"}" data-i="${i}" aria-label="Photo ${i + 1}"><img src="${src}" alt=""/></button>`).join("")}</div>
+        <div class="thumbs">${imgs.map((src, i) => `<button class="${i ? "" : "on"}" data-i="${i}" aria-label="Ảnh ${i + 1}"><img src="${src}" alt=""/></button>`).join("")}</div>
         <h1 class="pd-name">${esc(p.name)}</h1>
-        <div class="pd-row">${p.isNew ? `<span class="badge new">New</span>` : ""}${isLow(p) ? `<span class="badge low">Almost gone</span>` : ""}</div>
+        <div class="pd-row">${p.isNew ? `<span class="badge new">Mới</span>` : ""}${isLow(p) ? `<span class="badge low">Sắp hết</span>` : ""}</div>
         <p class="pd-price">${money(p.price)}</p>
-        <div class="pd-label"><span>Choose size</span><button class="link-btn" data-chart>View size chart</button></div>
-        <div class="size-pick">${p.sizes.map(s => `<button data-size="${s}" ${inStock(p, s) ? "" : "disabled"}>${s}<small>${inStock(p, s) ? `${p.stock[s]} left` : "Sold out"}</small></button>`).join("")}</div>
-        <div class="pd-label"><span>Quantity</span></div>
-        <div class="qty"><button data-q="-1" aria-label="Decrease">−</button><span id="qty">1</span><button data-q="1" aria-label="Increase">+</button></div>
+        <div class="pd-label"><span>Chọn size</span><button class="link-btn" data-chart>Xem bảng size</button></div>
+        <div class="size-pick">${p.sizes.map(s => `<button data-size="${s}" ${inStock(p, s) ? "" : "disabled"}>${s}<small>${inStock(p, s) ? `Còn ${p.stock[s]}` : "Hết hàng"}</small></button>`).join("")}</div>
+        <div class="pd-label"><span>Số lượng</span></div>
+        <div class="qty"><button data-q="-1" aria-label="Giảm">−</button><span id="qty">1</span><button data-q="1" aria-label="Tăng">+</button></div>
         <div class="pd-actions">
-          <button class="btn-ghost" id="addBtn" disabled>Add to cart</button>
-          <button class="btn" id="buyBtn" disabled>Choose a size first</button>
+          <button class="btn-ghost" id="addBtn" disabled>Thêm vào giỏ</button>
+          <button class="btn" id="buyBtn" disabled>Chọn size trước</button>
         </div>
         <div class="pd-desc">
-          <h3>Details</h3>
+          <h3>Thông tin sản phẩm</h3>
           <ul>
-            <li>Soft, breathable fabric — made for Singapore weather</li>
-            <li>Sizes by height (cm). Check the size chart before ordering</li>
-            <li>Delivery 2–4 working days island-wide · free from ${money(SHOP.freeShippingFrom)}</li>
-            <li>Product code: ${p.id}</li>
+            <li>Chất vải mềm, thoáng mát — hợp với thời tiết Singapore</li>
+            <li>Size theo chiều cao (cm). Vui lòng xem bảng size trước khi đặt</li>
+            <li>Giao hàng toàn Singapore trong 2–4 ngày làm việc · miễn phí từ ${money(SHOP.freeShippingFrom)}</li>
+            <li>Mã sản phẩm: ${p.id}</li>
           </ul>
         </div>
       </div>
       <div class="container related">
         <section class="section" style="padding-top:28px">
-          <div class="section-head"><h2 class="section-title">You may also like</h2><a class="see-all" href="#/${p.gender}">See all</a></div>
+          <div class="section-head"><h2 class="section-title">Có thể bạn thích</h2><a class="see-all" href="#/${p.gender}">Xem tất cả</a></div>
           <div class="grid grid-4">${related.map(card).join("")}</div>
         </section>
       </div>`;
 
     const setImg = i => {
       idx = (i + imgs.length) % imgs.length;
-      $("#galImg").src = imgs[idx]; $("#galImg").alt = `${p.name} — photo ${idx + 1}`;
+      $("#galImg").src = imgs[idx]; $("#galImg").alt = `${p.name} — ảnh ${idx + 1}`;
       app.querySelectorAll(".dots span").forEach((d, j) => d.classList.toggle("on", j === idx));
       app.querySelectorAll(".thumbs button").forEach((d, j) => d.classList.toggle("on", j === idx));
     };
@@ -279,7 +279,7 @@
       app.querySelectorAll("[data-size]").forEach(b => b.classList.toggle("on", b.dataset.size === size));
       $("#qty").textContent = qty;
       $("#addBtn").disabled = $("#buyBtn").disabled = !size;
-      $("#buyBtn").textContent = size ? "Buy now" : "Choose a size first";
+      $("#buyBtn").textContent = size ? "Mua ngay" : "Chọn size trước";
     };
     app.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { size = b.dataset.size; qty = Math.min(qty, p.stock[size]); refresh(); });
     app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
@@ -290,45 +290,45 @@
   }
 
   function cartPage() {
-    document.title = `Cart — ${SHOP.name}`;
+    document.title = `Giỏ hàng — ${SHOP.name}`;
     cart = cart.filter(i => byId[i.id]);
     if (!cart.length) {
-      app.innerHTML = `<div class="cart-page"><div class="page-head"><h1>Your cart</h1></div>
-        <div class="empty"><div class="big">🛒</div>Your cart is empty.<br/><a class="btn" href="#/">Continue shopping</a></div></div>`;
+      app.innerHTML = `<div class="cart-page"><div class="page-head"><h1>Giỏ hàng</h1></div>
+        <div class="empty"><div class="big">🛒</div>Giỏ hàng của bạn đang trống.<br/><a class="btn" href="#/">Tiếp tục mua sắm</a></div></div>`;
       return;
     }
     const sub = cart.reduce((a, i) => a + byId[i.id].price * i.qty, 0);
     const ship = sub >= SHOP.freeShippingFrom ? 0 : SHOP.shippingFee;
     app.innerHTML = `
       <div class="cart-page">
-        <div class="page-head"><h1>Your cart</h1><p>${cart.reduce((a, i) => a + i.qty, 0)} items</p></div>
+        <div class="page-head"><h1>Giỏ hàng</h1><p>${cart.reduce((a, i) => a + i.qty, 0)} sản phẩm</p></div>
         ${cart.map((i, n) => { const p = byId[i.id]; return `
           <div class="cart-item">
             <a href="#/products/${p.id}"><img src="${productImage(p)}" alt="${esc(p.name)}"/></a>
             <div class="info"><p class="name">${esc(p.name)}</p><div class="meta">Size ${i.size} · ${money(p.price)}</div>
-              <div class="qty" style="margin-top:6px"><button data-cq="${n}:-1" aria-label="Decrease">−</button><span>${i.qty}</span><button data-cq="${n}:1" aria-label="Increase">+</button></div></div>
-            <div class="right"><strong style="color:var(--red)">${money(p.price * i.qty)}</strong><button class="remove" data-rm="${n}">Remove</button></div>
+              <div class="qty" style="margin-top:6px"><button data-cq="${n}:-1" aria-label="Giảm">−</button><span>${i.qty}</span><button data-cq="${n}:1" aria-label="Tăng">+</button></div></div>
+            <div class="right"><strong style="color:var(--red)">${money(p.price * i.qty)}</strong><button class="remove" data-rm="${n}">Xoá</button></div>
           </div>`; }).join("")}
         <div class="panel">
-          <h3>Order summary</h3>
-          <div class="sum-row"><span>Subtotal</span><span>${money(sub)}</span></div>
-          <div class="sum-row"><span>Delivery</span><span>${ship ? money(ship) : "Free"}</span></div>
-          ${ship ? `<div style="font-size:12px;color:var(--muted)">Add ${money(SHOP.freeShippingFrom - sub)} more for free delivery</div>` : ""}
-          <div class="sum-row total"><span>Total</span><span>${money(sub + ship)}</span></div>
+          <h3>Tóm tắt đơn hàng</h3>
+          <div class="sum-row"><span>Tạm tính</span><span>${money(sub)}</span></div>
+          <div class="sum-row"><span>Phí giao hàng</span><span>${ship ? money(ship) : "Miễn phí"}</span></div>
+          ${ship ? `<div style="font-size:12px;color:var(--muted)">Mua thêm ${money(SHOP.freeShippingFrom - sub)} để được miễn phí giao hàng</div>` : ""}
+          <div class="sum-row total"><span>Tổng cộng</span><span>${money(sub + ship)}</span></div>
         </div>
         <form class="panel" id="checkout">
-          <h3>Delivery details</h3>
-          <div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" required autocomplete="name"/></div>
-          <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" required inputmode="tel" pattern="[0-9+ ]{8,15}" autocomplete="tel" placeholder="e.g. 9123 4567"/></div>
-          <div class="field"><label for="f-addr">Address</label><textarea id="f-addr" name="address" rows="2" required autocomplete="street-address"></textarea></div>
-          <div class="field"><label for="f-note">Note (optional)</label><input id="f-note" name="note"/></div>
-          <div class="field"><label for="f-pay">Payment</label><select id="f-pay" name="pay"><option>PayNow</option><option>Cash on delivery</option></select></div>
-          <button class="btn block" type="submit">Place order · ${money(sub + ship)}</button>
+          <h3>Thông tin giao hàng</h3>
+          <div class="field"><label for="f-name">Họ và tên</label><input id="f-name" name="name" required autocomplete="name"/></div>
+          <div class="field"><label for="f-phone">Số điện thoại</label><input id="f-phone" name="phone" required inputmode="tel" pattern="[0-9+ ]{8,15}" autocomplete="tel" placeholder="VD: 9123 4567"/></div>
+          <div class="field"><label for="f-addr">Địa chỉ</label><textarea id="f-addr" name="address" rows="2" required autocomplete="street-address"></textarea></div>
+          <div class="field"><label for="f-note">Ghi chú (không bắt buộc)</label><input id="f-note" name="note"/></div>
+          <div class="field"><label for="f-pay">Thanh toán</label><select id="f-pay" name="pay"><option>PayNow</option><option>Thanh toán khi nhận hàng</option></select></div>
+          <button class="btn block" type="submit">Đặt hàng · ${money(sub + ship)}</button>
         </form>
       </div>`;
     app.querySelectorAll("[data-cq]").forEach(b => b.onclick = () => {
       const [n, d] = b.dataset.cq.split(":").map(Number); const it = cart[n]; const max = byId[it.id].stock[it.size] || 0;
-      it.qty = Math.max(1, Math.min(max, it.qty + d)); if (it.qty === max && d > 0) toast(`Only ${max} left`); saveCart(); cartPage();
+      it.qty = Math.max(1, Math.min(max, it.qty + d)); if (it.qty === max && d > 0) toast(`Chỉ còn ${max} sản phẩm`); saveCart(); cartPage();
     });
     app.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { cart.splice(+b.dataset.rm, 1); saveCart(); cartPage(); });
     $("#checkout").onsubmit = e => {
@@ -337,20 +337,20 @@
       const order = { no: "CM" + Date.now().toString().slice(-7), date: new Date().toISOString(), items: cart.map(i => ({ ...i, name: byId[i.id].name, price: byId[i.id].price })), total: sub + ship, pay: f.pay, name: f.name };
       const orders = store.get("chanmii_orders", []); orders.unshift(order); store.set("chanmii_orders", orders);
       if (SHOP.whatsapp) {
-        const msg = `New order ${order.no}\n` + order.items.map(i => `• ${i.name} (size ${i.size}) x${i.qty}`).join("\n") + `\nTotal: ${money(order.total)}\nPayment: ${f.pay}\n${f.name} · ${f.phone}\n${f.address}${f.note ? "\nNote: " + f.note : ""}`;
+        const msg = `Đơn hàng mới ${order.no}\n` + order.items.map(i => `• ${i.name} (size ${i.size}) x${i.qty}`).join("\n") + `\nTổng: ${money(order.total)}\nThanh toán: ${f.pay}\n${f.name} · ${f.phone}\n${f.address}${f.note ? "\nGhi chú: " + f.note : ""}`;
         window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank");
       }
       cart = []; saveCart();
       app.innerHTML = `<div class="cart-page"><div class="empty"><div class="big">🎉</div>
-        <h2 class="h-font" style="color:var(--ink);margin:6px 0">Thank you, ${esc(f.name)}!</h2>
-        Order <strong>${order.no}</strong> has been placed. We'll contact you shortly to confirm.<br/>
-        <a class="btn" href="#/">Continue shopping</a></div></div>`;
+        <h2 class="h-font" style="color:var(--ink);margin:6px 0">Cảm ơn ${esc(f.name)}!</h2>
+        Đơn hàng <strong>${order.no}</strong> đã được đặt. Shop sẽ liên hệ xác nhận với bạn sớm nhé.<br/>
+        <a class="btn" href="#/">Tiếp tục mua sắm</a></div></div>`;
       window.scrollTo(0, 0);
     };
   }
 
   function notFound() {
-    app.innerHTML = `<div class="empty"><div class="big">🧦</div>Page not found.<br/><a class="btn" href="#/">Back to home</a></div>`;
+    app.innerHTML = `<div class="empty"><div class="big">🧦</div>Không tìm thấy trang.<br/><a class="btn" href="#/">Về trang chủ</a></div>`;
   }
 
   /* ================= Modals ================= */
@@ -360,33 +360,33 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
   function sizeChart() {
-    openModal(`<h2>Size chart</h2><table class="chart"><thead><tr><th>Size</th><th>Height (cm)</th><th>Weight (kg)</th><th>Age</th></tr></thead>
+    openModal(`<h2>Bảng size</h2><table class="chart"><thead><tr><th>Size</th><th>Chiều cao (cm)</th><th>Cân nặng (kg)</th><th>Tuổi</th></tr></thead>
       <tbody>${(window.SIZE_CHART || []).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>
-      <p style="font-size:12px;color:var(--muted);margin:10px 0 0">Between sizes? We recommend sizing up.</p>`);
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 0">Nếu bé ở giữa hai size, nên chọn size lớn hơn.</p>`);
   }
   function history() {
     const orders = store.get("chanmii_orders", []);
-    openModal(`<h2>Order history</h2>${orders.length ? orders.map(o => `
+    openModal(`<h2>Lịch sử mua hàng</h2>${orders.length ? orders.map(o => `
       <div class="order"><div class="top"><span>#${o.no}</span><span style="color:var(--red)">${money(o.total)}</span></div>
-        <div style="color:var(--muted);font-size:12px;margin-bottom:6px">${new Date(o.date).toLocaleString("en-SG")} · ${esc(o.pay)} · <span class="status">Received</span></div>
+        <div style="color:var(--muted);font-size:12px;margin-bottom:6px">${new Date(o.date).toLocaleString("vi-VN")} · ${esc(o.pay)} · <span class="status">Đã nhận</span></div>
         ${o.items.map(i => `<div>• ${esc(i.name)} — size ${i.size} × ${i.qty}</div>`).join("")}</div>`).join("")
-      : `<div class="empty" style="padding:30px 0"><div class="big">📦</div>No orders yet on this device.</div>`}`);
+      : `<div class="empty" style="padding:30px 0"><div class="big">📦</div>Chưa có đơn hàng nào trên thiết bị này.</div>`}`);
   }
   function quickPick(id) {
     const p = byId[id];
     const sizes = p.sizes.filter(s => inStock(p, s));
-    if (!sizes.length) return toast("Sorry, this item is sold out");
+    if (!sizes.length) return toast("Rất tiếc, sản phẩm đã hết hàng");
     openModal(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px">
         <img src="${productImage(p)}" alt="" style="width:72px;height:72px;border-radius:12px;object-fit:cover"/>
         <div><div style="font-weight:700;color:var(--ink);font-size:14px">${esc(p.name)}</div><div class="price" style="margin-top:2px">${money(p.price)}</div></div></div>
-      <div class="pd-label"><span>Choose size</span><button class="link-btn" data-chart>Size chart</button></div>
-      <div class="size-pick">${p.sizes.map(s => `<button data-qs="${s}" ${inStock(p, s) ? "" : "disabled"}>${s}<small>${inStock(p, s) ? `${p.stock[s]} left` : "Sold out"}</small></button>`).join("")}</div>
-      <button class="btn block" id="qsAdd" style="margin-top:16px" disabled>Choose a size</button>`);
+      <div class="pd-label"><span>Chọn size</span><button class="link-btn" data-chart>Bảng size</button></div>
+      <div class="size-pick">${p.sizes.map(s => `<button data-qs="${s}" ${inStock(p, s) ? "" : "disabled"}>${s}<small>${inStock(p, s) ? `Còn ${p.stock[s]}` : "Hết hàng"}</small></button>`).join("")}</div>
+      <button class="btn block" id="qsAdd" style="margin-top:16px" disabled>Chọn size</button>`);
     let pick = "";
     document.querySelectorAll("[data-qs]").forEach(b => b.onclick = () => {
       pick = b.dataset.qs;
       document.querySelectorAll("[data-qs]").forEach(x => x.classList.toggle("on", x === b));
-      $("#qsAdd").disabled = false; $("#qsAdd").textContent = `Add size ${pick} to cart`;
+      $("#qsAdd").disabled = false; $("#qsAdd").textContent = `Thêm size ${pick} vào giỏ`;
     });
     $("#qsAdd").onclick = () => { if (addToCart(id, pick)) closeModal(); };
   }
@@ -409,7 +409,7 @@
     closeModal();
     const h = location.hash.replace(/^#\/?/, "");
     const [seg, arg] = h.split("/");
-    document.title = `${SHOP.name} — Kids' Clothing`;
+    document.title = `${SHOP.name} — Quần áo trẻ em`;
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("active",
       (a.dataset.nav === "home" && !seg) || a.dataset.nav === seg || (seg === "products" && byId[arg]?.gender === a.dataset.nav)));
     if (!seg) home();
